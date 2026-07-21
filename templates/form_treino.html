@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}{% if treino %}Editar{% else %}Novo{% endif %} Treino — TrainShare{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">{% if treino %}Editar Treino{% else %}Novo Treino{% endif %}</h1>
+    <a href="{{ url_for('meus_treinos') }}" class="btn btn--outline">← Voltar</a>
+  </div>
+
+  <div class="builder-layout">
+    <!-- Sidebar: informações gerais -->
+    <div class="builder-sidebar">
+      <div class="card">
+        <div class="section-label">Informações</div>
+
+        <div class="form-group">
+          <label class="form-label" for="nome">Nome do Treino</label>
+          <input class="form-input" type="text" id="nome"
+                 value="{{ treino.nome if treino else '' }}"
+                 placeholder="Ex: PPL — Hipertrofia">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="descricao">Descrição</label>
+          <textarea class="form-textarea" id="descricao"
+                    placeholder="Descreva o objetivo, nível, frequência...">{{ treino.descricao if treino else '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-check">
+            <input type="checkbox" id="publico" {% if treino and treino.publico %}checked{% endif %}>
+            Tornar treino público
+          </label>
+          <small style="color:var(--ink-faint); font-size:.8rem; margin-top:.25rem;">
+            Treinos públicos aparecem para todos na aba Explorar.
+          </small>
+        </div>
+
+        <hr class="divider">
+
+        <button class="btn btn--lime btn--full" onclick="salvarTreino()">
+          💾 Salvar Treino
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Dias</div>
+        <p style="font-size:.875rem; color:var(--ink-soft); margin-bottom:.75rem;">
+          Cada dia agrupa um conjunto de exercícios.
+        </p>
+        <button class="btn btn--outline btn--full" onclick="adicionarDia()">
+          + Adicionar Dia
+        </button>
+      </div>
+    </div>
+
+    <!-- Área principal: dias e exercícios -->
+    <div>
+      <div class="days-list" id="days-list">
+        <!-- dias renderizados pelo JS -->
+      </div>
+
+      <div id="empty-days" class="empty-state" style="display:none;">
+        <div class="empty-state__icon">📅</div>
+        <div class="empty-state__title">Nenhum dia adicionado</div>
+        <div class="empty-state__sub">Clique em "Adicionar Dia" para começar a montar o treino.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Dados iniciais vindos do servidor (para edição)
+const dadosIniciais = {{ dias | tojson }};
+
+let dias = [];
+
+function inicializar() {
+  if (dadosIniciais && dadosIniciais.length > 0) {
+    dias = dadosIniciais.map(d => ({
+      nome: d.dia.nome,
+      exercicios: d.exercicios.map(e => ({
+        nome: e.nome,
+        series: e.series,
+        repeticoes: e.repeticoes
+      }))
+    }));
+  }
+  renderizar();
+}
+
+function renderizar() {
+  const list = document.getElementById('days-list');
+  const empty = document.getElementById('empty-days');
+
+  if (dias.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  list.innerHTML = dias.map((dia, di) => `
+    <div class="day-block" id="day-${di}">
+      <div class="day-block__header">
+        <input class="form-input" style="flex:1; font-weight:700; font-size:.9rem; background:transparent; border-color:var(--border);"
+               value="${esc(dia.nome)}"
+               oninput="dias[${di}].nome = this.value"
+               placeholder="Nome do dia">
+        <div style="display:flex; gap:.5rem; margin-left:.75rem;">
+          ${di > 0 ? `<button class="btn btn--outline btn--sm" onclick="moverDia(${di},-1)" title="Mover para cima">↑</button>` : ''}
+          ${di < dias.length-1 ? `<button class="btn btn--outline btn--sm" onclick="moverDia(${di},1)" title="Mover para baixo">↓</button>` : ''}
+          <button class="btn btn--danger btn--sm" onclick="removerDia(${di})">Remover</button>
+        </div>
+      </div>
+      <div class="day-block__body">
+        <div style="display:grid; grid-template-columns:1fr 60px 80px 32px; gap:.5rem; padding:.25rem 0;">
+          <span class="section-label" style="margin:0;">Exercício</span>
+          <span class="section-label" style="margin:0;">Séries</span>
+          <span class="section-label" style="margin:0;">Reps</span>
+          <span></span>
+        </div>
+        ${dia.exercicios.map((ex, ei) => `
+          <div class="ex-row" id="ex-${di}-${ei}">
+            <input class="form-input" type="text" value="${esc(ex.nome)}"
+                   oninput="dias[${di}].exercicios[${ei}].nome = this.value"
+                   placeholder="Nome do exercício">
+            <input class="form-input" type="number" min="1" max="20" value="${ex.series}"
+                   oninput="dias[${di}].exercicios[${ei}].series = parseInt(this.value)||1">
+            <input class="form-input" type="text" value="${esc(ex.repeticoes)}"
+                   oninput="dias[${di}].exercicios[${ei}].repeticoes = this.value"
+                   placeholder="10">
+            <button class="btn btn--danger btn--sm" style="padding:.35rem .5rem;"
+                    onclick="removerExercicio(${di},${ei})">✕</button>
+          </div>
+        `).join('')}
+        <button class="btn btn--outline btn--sm add-ex-btn"
+                onclick="adicionarExercicio(${di})">+ Exercício</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function adicionarDia() {
+  dias.push({ nome: `Dia ${dias.length + 1}`, exercicios: [] });
+  renderizar();
+  // Scroll to bottom
+  const list = document.getElementById('days-list');
+  list.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function removerDia(i) {
+  if (!confirm('Remover este dia e todos os seus exercícios?')) return;
+  dias.splice(i, 1);
+  renderizar();
+}
+
+function moverDia(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= dias.length) return;
+  [dias[i], dias[j]] = [dias[j], dias[i]];
+  renderizar();
+}
+
+function adicionarExercicio(di) {
+  dias[di].exercicios.push({ nome: '', series: 3, repeticoes: '10-12' });
+  renderizar();
+  // Focus no novo campo
+  const rows = document.querySelectorAll(`#day-${di} .ex-row`);
+  rows[rows.length - 1]?.querySelector('input')?.focus();
+}
+
+function removerExercicio(di, ei) {
+  dias[di].exercicios.splice(ei, 1);
+  renderizar();
+}
+
+async function salvarTreino() {
+  const nome = document.getElementById('nome').value.trim();
+  const descricao = document.getElementById('descricao').value.trim();
+  const publico = document.getElementById('publico').checked;
+
+  if (!nome) {
+    showToast('Informe o nome do treino.', 'error');
+    document.getElementById('nome').focus();
+    return;
+  }
+  if (dias.length === 0) {
+    showToast('Adicione ao menos um dia.', 'error');
+    return;
+  }
+
+  // Ler valores atuais dos inputs (DOM state)
+  dias.forEach((dia, di) => {
+    const dEl = document.getElementById(`day-${di}`);
+    if (!dEl) return;
+    const nameInput = dEl.querySelector('.day-block__header input');
+    if (nameInput) dia.nome = nameInput.value;
+    dia.exercicios.forEach((ex, ei) => {
+      const row = document.getElementById(`ex-${di}-${ei}`);
+      if (!row) return;
+      const inputs = row.querySelectorAll('input');
+      ex.nome = inputs[0].value;
+      ex.series = parseInt(inputs[1].value) || 1;
+      ex.repeticoes = inputs[2].value;
+    });
+  });
+
+  const payload = { nome, descricao, publico, dias };
+
+  const url = window.location.href;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+
+  if (data.ok) {
+    showToast('Treino salvo com sucesso!');
+    setTimeout(() => { window.location.href = '/treinos'; }, 1200);
+  } else {
+    showToast(data.msg || 'Erro ao salvar.', 'error');
+  }
+}
+
+inicializar();
+</script>
+{% endblock %}

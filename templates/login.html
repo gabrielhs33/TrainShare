@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Login — TrainShare{% endblock %}
+
+{% block content %}
+<div class="page-auth">
+  <div class="page-auth__brand">
+    <div class="brand-logo">Train<span>Share</span></div>
+    <h1 class="brand-tagline">Treinos criados para <em>compartilhar</em>.</h1>
+    <p class="brand-sub">Monte seu treino, torne público e inspire quem está começando. Ou copie um treino pronto e adapte ao seu ritmo.</p>
+  </div>
+
+  <div class="page-auth__form">
+    <h2 class="auth-title">Entrar</h2>
+    <p class="auth-sub">Acesse sua conta para continuar.</p>
+
+    {% if get_flashed_messages() %}
+    <div class="flash-list">
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}
+      <div class="flash flash--{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="form-group">
+        <label class="form-label" for="email">E-mail</label>
+        <input class="form-input" type="email" id="email" name="email"
+               value="{{ email or '' }}" placeholder="seu@email.com" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="senha">Senha</label>
+        <input class="form-input" type="password" id="senha" name="senha"
+               placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn--primary btn--full btn--lg">Entrar</button>
+    </form>
+
+    <p class="auth-link">Não tem conta? <a href="{{ url_for('cadastro') }}">Criar conta</a></p>
+  </div>
+</div>
+{% endblock %}

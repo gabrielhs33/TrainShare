@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}TrainShare{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+{% if session.usuario_id %}
+<nav class="navbar">
+  <a href="{{ url_for('meus_treinos') }}" class="navbar__logo">Train<span>Share</span></a>
+  <div class="navbar__links">
+    <a href="{{ url_for('meus_treinos') }}" class="nav-link {% if request.endpoint == 'meus_treinos' %}active{% endif %}">Meus Treinos</a>
+    <a href="{{ url_for('explorar') }}" class="nav-link {% if request.endpoint == 'explorar' %}active{% endif %}">Explorar</a>
+  </div>
+  <div class="navbar__user">
+    <span class="navbar__user-name">{{ session.usuario_nome }}</span>
+    <a href="{{ url_for('logout') }}" class="btn btn--outline btn--sm">Sair</a>
+  </div>
+</nav>
+{% endif %}
+
+<main>
+  {% block content %}{% endblock %}
+</main>
+
+<div id="toast-container"></div>
+
+<script>
+function showToast(msg, type = 'success') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast toast--${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

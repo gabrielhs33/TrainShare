@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Explorar Treinos — TrainShare{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">Explorar Treinos</h1>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-list">
+    {% for cat, msg in messages %}
+    <div class="flash flash--{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <form method="GET" action="{{ url_for('explorar') }}" class="search-bar">
+    <input class="form-input" type="search" name="q"
+           value="{{ busca }}" placeholder="Buscar por nome, descrição ou autor...">
+    <button type="submit" class="btn btn--primary">Buscar</button>
+    {% if busca %}
+    <a href="{{ url_for('explorar') }}" class="btn btn--outline">Limpar</a>
+    {% endif %}
+  </form>
+
+  {% if busca %}
+  <p style="font-size:.875rem; color:var(--ink-soft); margin-bottom:1rem;">
+    {{ treinos|length }} resultado{% if treinos|length != 1 %}s{% endif %} para "<strong>{{ busca }}</strong>"
+  </p>
+  {% endif %}
+
+  {% if treinos %}
+  <div class="card-grid">
+    {% for t in treinos %}
+    <div class="explore-card">
+      <div>
+        <div class="treino-card__title">{{ t.nome }}</div>
+        <div class="explore-card__author">por <strong>{{ t.autor_nome }}</strong></div>
+        {% if t.descricao %}
+        <div class="treino-card__desc" style="margin-top:.35rem;">{{ t.descricao }}</div>
+        {% endif %}
+      </div>
+
+      <div class="treino-card__meta">
+        <span class="badge badge--public">🌐 Público</span>
+        <span class="badge badge--days">📅 {{ t.total_dias }} dia{% if t.total_dias != 1 %}s{% endif %}</span>
+      </div>
+
+      <div class="treino-card__actions">
+        <a href="{{ url_for('ver_treino', treino_id=t.id) }}" class="btn btn--outline btn--sm">Ver treino</a>
+        <form method="POST" action="{{ url_for('copiar_treino', treino_id=t.id) }}" style="margin-left:auto;">
+          <button type="submit" class="btn btn--lime btn--sm">📋 Copiar</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon">🔍</div>
+    <div class="empty-state__title">
+      {% if busca %}Nenhum treino encontrado{% else %}Nenhum treino público ainda{% endif %}
+    </div>
+    <div class="empty-state__sub">
+      {% if busca %}
+        Tente outros termos de busca.
+      {% else %}
+        Seja o primeiro a tornar um treino público!
+      {% endif %}
+    </div>
+    {% if busca %}
+    <a href="{{ url_for('explorar') }}" class="btn btn--outline">Ver todos os treinos</a>
+    {% else %}
+    <a href="{{ url_for('criar_treino') }}" class="btn btn--lime">+ Criar Treino</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

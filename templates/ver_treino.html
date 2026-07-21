@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ treino.nome }} — TrainShare{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{{ treino.nome }}</h1>
+      <div style="display:flex; align-items:center; gap:.5rem; margin-top:.35rem; flex-wrap:wrap;">
+        <span style="font-size:.875rem; color:var(--ink-soft);">por <strong>{{ treino.autor_nome }}</strong></span>
+        {% if treino.publico %}
+        <span class="badge badge--public">🌐 Público</span>
+        {% else %}
+        <span class="badge badge--private">🔒 Privado</span>
+        {% endif %}
+        <span class="badge badge--days">📅 {{ dias|length }} dia{% if dias|length != 1 %}s{% endif %}</span>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
+      {% if e_dono %}
+        <a href="{{ url_for('editar_treino', treino_id=treino.id) }}" class="btn btn--outline">Editar</a>
+        <form method="POST" action="{{ url_for('excluir_treino', treino_id=treino.id) }}"
+              onsubmit="return confirm('Excluir este treino permanentemente?')">
+          <button type="submit" class="btn btn--danger">Excluir</button>
+        </form>
+      {% else %}
+        <form method="POST" action="{{ url_for('copiar_treino', treino_id=treino.id) }}">
+          <button type="submit" class="btn btn--lime">📋 Copiar para minha conta</button>
+        </form>
+      {% endif %}
+      <a href="{{ url_for('meus_treinos') }}" class="btn btn--outline">← Voltar</a>
+    </div>
+  </div>
+
+  {% if treino.descricao %}
+  <div class="card" style="margin-bottom:1.5rem;">
+    <div class="section-label">Sobre o treino</div>
+    <p style="font-size:.95rem; color:var(--ink-soft); margin-top:.5rem;">{{ treino.descricao }}</p>
+  </div>
+  {% endif %}
+
+  {% if dias %}
+    {% for item in dias %}
+    <div class="view-day">
+      <div class="view-day__header">{{ item.dia.nome }}</div>
+      {% if item.exercicios %}
+      <table class="exercises-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Exercício</th>
+            <th>Séries</th>
+            <th>Repetições</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ex in item.exercicios %}
+          <tr>
+            <td style="color:var(--ink-faint); font-size:.8rem; width:40px;">{{ loop.index }}</td>
+            <td><strong>{{ ex.nome }}</strong></td>
+            <td>{{ ex.series }}x</td>
+            <td>{{ ex.repeticoes }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="padding:1rem 1.25rem; font-size:.875rem; color:var(--ink-faint);">Nenhum exercício neste dia.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon">📅</div>
+    <div class="empty-state__title">Nenhum dia cadastrado</div>
+    {% if e_dono %}
+    <a href="{{ url_for('editar_treino', treino_id=treino.id) }}" class="btn btn--lime">Adicionar dias</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
